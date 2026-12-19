@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Verjaardags-WhatsApp 🎉</title>
+  <style>
+    :root {
+      --wa-header: #075e54;
+      --wa-header-dark: #054c44;
+      --wa-bg: #efeae2;
+      --wa-out: #d9fdd3;
+      --wa-in: #ffffff;
+      --wa-accent: #25d366;
+      --wa-accent-dark: #1da851;
+      --wa-blue: #53bdeb;
+      --wa-text: #111b21;
+      --wa-muted: #667781;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #0b3b36 0%, #075e54 50%, #128c7e 100%);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: var(--wa-text);
+    }
+
+    /* Confetti canvas boven alles */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* Telefoon-container op desktop, volledig scherm op mobiel */
+    .phone-wrapper {
+      width: 100%;
+      max-width: 460px;
+      height: 100dvh;
+      max-height: 860px;
+      background-color: var(--wa-bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    @media (min-width: 500px) {
+      .phone-wrapper {
+        height: 92dvh;
+        border-radius: 22px;
+        border: 6px solid #1b272c;
+      }
+    }
+
+    /* Header in WhatsApp stijl */
+    .wa-header {
+      background: var(--wa-header);
+      color: #fff;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      z-index: 10;
+    }
+
+    .wa-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ffd166, #ff6b6b);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+
+    .wa-header-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .wa-header-title {
+      font-size: 16px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .wa-header-status {
+      font-size: 12.5px;
+      color: #d9fdd3;
+      margin-top: 1px;
+    }
+
+    .wa-badge-feest {
+      background: rgba(255, 255, 255, 0.16);
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Ouder/Admin balk (alleen zichtbaar met ?ouder=1) */
+    .ouder-bar {
+      display: none;
+      background: #fff3cd;
+      color: #664d03;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      border-bottom: 1px solid #ffe69c;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 9;
+    }
+
+    .ouder-bar.active {
+      display: flex;
+    }
+
+    .reset-btn {
+      background: #dc3545;
+      color: #fff;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .reset-btn:hover {
+      background: #bb2d3b;
+    }
+
+    /* Foutmelding banner */
+    .error-banner {
+      display: none;
+      background: #f8d7da;
+      color: #842029;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      border-bottom: 1px solid #f5c2c7;
+      z-index: 9;
+    }
+
+    .error-banner.active {
+      display: block;
+    }
+
+    /* Chat achtergrond met subtiel patroon */
+    .chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background-color: var(--wa-bg);
+      background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c5bdb0' fill-opacity='0.22'%3E%3Ccircle cx='12' cy='14' r='2'/%3E%3Cpath d='M45 15l3 6-6 0z'/%3E%3Ccircle cx='66' cy='40' r='2.5'/%3E%3Crect x='16' y='52' width='5' height='5' rx='1' transform='rotate(25 18 54)'/%3E%3Cpath d='M55 64l4-3 2 5z'/%3E%3C/g%3E%3C/svg%3E");
+      scroll-behavior: smooth;
+    }
+
+    .date-pill {
+      align-self: center;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--wa-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 10px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      margin: 4px 0 8px;
+    }
+
+    .msg-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Chatballonnen */
+    .bubble {
+      max-width: 84%;
+      padding: 8px 11px 6px;
+      border-radius: 10px;
+      position: relative;
+      font-size: 14.5px;
+      line-height: 1.42;
+      box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.13);
+      animation: popIn 0.25s ease-out;
+      word-wrap: break-word;
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .bubble.in {
+      align-self: flex-start;
+      background: var(--wa-in);
+      border-top-left-radius: 2px;
+    }
+
+    .bubble.in::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -7px;
+      border-width: 0 8px 10px 0;
+      border-style: solid;
+      border-color: transparent var(--wa-in) transparent transparent;
+    }
+
+    .bubble.out {
+      align-self: flex-end;
+      background: var(--wa-out);
+      border-top-right-radius: 2px;
+    }
+
+    .bubble.out::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: -7px;
+      border-width: 10px 8px 0 0;
+      border-style: solid;
+      border-color: var(--wa-out) transparent transparent transparent;
+    }
+
+    .sender-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: #008069;
+      margin-bottom: 3px;
+    }
+
+    .bubble-meta {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 4px;
+      margin-top: 3px;
+      font-size: 11px;
+      color: var(--wa-muted);
+    }
+
+    .checks {
+      color: var(--wa-blue);
+      font-weight: 700;
+      letter-spacing: -2px;
+      font-size: 12px;
+    }
+
+    /* Typ-indicator (...) */
+    .typing-bubble {
+      align-self: flex-start;
+      background: #fff;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border-top-left-radius: 2px;
+      display: inline-flex;
+      gap: 5px;
+      align-items: center;
+      box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.13);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      background: #9aa5ab;
+      border-radius: 50%;
+      animation: bounce 1.3s infinite ease-in-out;
+    }
+    .dot:nth-child(2) { animation-delay: 0.15s; }
+    .dot:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-5px); }
+    }
+
+    /* Interactieve keuze-knoppen in WhatsApp stijl */
+    .choice-container {
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 4px;
+      max-width: 88%;
+      align-self: flex-start;
+      animation: popIn 0.35s ease-out;
+    }
+
+    .choice-container.visible {
+      display: flex;
+    }
+
+    .choice-btn {
+      background: #ffffff;
+      border: 2px solid #25d366;
+      border-radius: 12px;
+      padding: 12px 14px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 3px 10px rgba(37, 211, 102, 0.16);
+      transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .choice-btn:hover {
+      background: #f0fff4;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(37, 211, 102, 0.25);
+    }
+
+    .choice-btn:active {
+      transform: scale(0.98);
+    }
+
+    .choice-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .choice-icon {
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+
+    .choice-text-wrap strong {
+      display: block;
+      font-size: 15px;
+      color: #075e54;
+    }
+
+    .choice-text-wrap span {
+      font-size: 12.5px;
+      color: var(--wa-muted);
+    }
+
+    /* Optionele 'Ook via echte WhatsApp sturen' knop */
+    .wa-direct-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--wa-accent);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 13.5px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-top: 4px;
+      align-self: center;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.14);
+      transition: background 0.15s;
+    }
+
+    .wa-direct-btn:hover {
+      background: var(--wa-accent-dark);
+    }
+
+    /* Onderste typbalk */
+    .chat-input-bar {
+      background: #f0f2f5;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-top: 1px solid #e2e5e9;
+      z-index: 10;
+    }
+
+    .chat-input {
+      flex: 1;
+      border: none;
+      background: #ffffff;
+      padding: 11px 15px;
+      border-radius: 22px;
+      font-size: 14.5px;
+      outline: none;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .send-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: #008069;
+      color: #fff;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .send-btn:hover {
+      background: #016c59;
+    }
+
+    .send-btn:active {
+      transform: scale(0.94);
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="phone-wrapper">
+    <!-- Header -->
+    <header class="wa-header">
+      <div class="wa-avatar">🥳</div>
+      <div class="wa-header-info">
+        <div class="wa-header-title" id="header-title">Verjaardags-Verrassing 🎉</div>
+        <div class="wa-header-status" id="header-status">verbinding maken...</div>
+      </div>
+      <div class="wa-badge-feest">🎂 VIP</div>
+    </header>
+
+    <!-- Alleen zichtbaar voor ouders via ?ouder=1 -->
+    <div class="ouder-bar" id="ouder-bar">
+      <span id="ouder-status-text">⏳ Wachtend op zijn keuze...</span>
+      <button class="reset-btn" id="reset-btn" type="button">🔄 Reset test</button>
+    </div>
+
+    <!-- Foutmelding balk (bijv. als Firebase regels dicht staan) -->
+    <div class="error-banner" id="error-banner"></div>
+
+    <!-- Chatvenster -->
+    <main class="chat-area" id="chat-area">
+      <div class="date-pill">🎈 Speciaal verjaardagsbericht</div>
+
+      <!-- Welkomstberichten -->
+      <div class="msg-group" id="intro-messages"></div>
+
+      <!-- Typ-indicator tijdens animatie -->
+      <div class="typing-bubble" id="typing-indicator" style="display: none;">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      </div>
+
+      <!-- De twee keuzeknoppen -->
+      <div class="choice-container" id="choice-container">
+        <button class="choice-btn" id="btn-bioscoop" type="button">
+          <span class="choice-icon">🎬</span>
+          <span class="choice-text-wrap">
+            <strong>Bioscoopbezoek</strong>
+            <span>Lekker naar een toffe film, inclusief popcorn! 🍿</span>
+          </span>
+        </button>
+
+        <button class="choice-btn" id="btn-etentje" type="button">
+          <span class="choice-icon">🍽️</span>
+          <span class="choice-text-wrap">
+            <strong>Etentje met z'n vieren</strong>
+            <span>Gezellig samen uit eten bij een restaurant naar keuze!</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Live berichten uit Firebase -->
+      <div class="msg-group" id="live-messages"></div>
+
+      <!-- Optionele knop om ook echte WhatsApp te openen -->
+      <div id="wa-fallback-wrap" style="display: none; text-align: center; margin-top: 6px;"></div>
+    </main>
+
+    <!-- Typbalk onderaan -->
+    <form class="chat-input-bar" id="chat-form">
+      <input
+        type="text"
+        class="chat-input"
+        id="chat-input"
+        placeholder="Typ een berichtje (bijv. welke film/eten)..."
+        autocomplete="off"
+      />
+      <button class="send-btn" type="submit" aria-label="Verstuur">➤</button>
+    </form>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
+    import { getDatabase, ref, push, set, remove, onValue } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+
+    // =========================================================
+    // 1. PERSOONLIJKE INSTELLINGEN (PAS DIT EVENTUEEL AAN)
+    // =========================================================
+
+    // OPTIONEEL: Gratis automatische e-mailmelding via https://web3forms.com
+    // Vul hier je Access Key in (bijv. "a1b2c3d4-...") zodat je direct een mail krijgt als hij kiest.
+    // Laat leeg "" als je geen e-mailmelding wilt.
+    const WEB3FORMS_ACCESS_KEY = "";
+
+    // OPTIONEEL: Jouw 06-nummer (zonder +, begin met 316...) voor een extra WhatsApp-knop na zijn keuze.
+    // Bijvoorbeeld: "31612345678" — laat leeg "" als je alleen deze chat wilt gebruiken.
+    const WHATSAPP_NUMMER = "";
+
+    // Pas hier gerust de welkomsttekstjes aan:
+    const INTRO_BERICHTEN = [
+      "Heeeeey bijna jarige! 🥳🎈",
+      "Volgende maand is het eindelijk weer zover! Om jouw verjaardag goed te vieren, trakteren wij jou op een gezellig uitje.",
+      "Jij mag zelf kiezen wat we gaan doen! Tik hieronder op jouw favoriet 👇"
+    ];
+
+    // =========================================================
+    // 2. JOUW FIREBASE CONFIGURATIE
+    // =========================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyAHpzoRnkh6OPysUptwoxBDziwqgRUzzOk",
+      authDomain: "sinterklaasavond.firebaseapp.com",
+      databaseURL: "https://sinterklaasavond-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "sinterklaasavond",
+      storageBucket: "sinterklaasavond.firebasestorage.app",
+      messagingSenderId: "154605798802",
+      appId: "1:154605798802:web:a319ebd7e2f70e9587ed4b",
+      measurementId: "G-57K33ZLJB8"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    try {
+      if (location.protocol.startsWith("http")) {
+        getAnalytics(app);
+      }
+    } catch (e) {
+      // Analytics overslaan bij lokaal openen via file://
+    }
+
+    const db = getDatabase(app);
+    // We gebruiken een eigen mapje 'verjaardag_zoon' zodat je Sinterklaas-data intact blijft
+    const rootRef = ref(db, "verjaardag_zoon");
+    const keuzeRef = ref(db, "verjaardag_zoon/keuze");
+    const berichtenRef = ref(db, "verjaardag_zoon/berichten");
+
+    // =========================================================
+    // 3. MODUS BEPALEN (?ouder=1 voor jou, normaal voor je zoon)
+    // =========================================================
+    const params = new URLSearchParams(window.location.search);
+    const isOuder = params.get("ouder") === "1";
+
+    const headerTitle = document.getElementById("header-title");
+    const headerStatus = document.getElementById("header-status");
+    const ouderBar = document.getElementById("ouder-bar");
+    const ouderStatusText = document.getElementById("ouder-status-text");
+    const resetBtn = document.getElementById("reset-btn");
+    const errorBanner = document.getElementById("error-banner");
+
+    const chatArea = document.getElementById("chat-area");
+    const introMessagesEl = document.getElementById("intro-messages");
+    const typingIndicator = document.getElementById("typing-indicator");
+    const choiceContainer = document.getElementById("choice-container");
+    const liveMessagesEl = document.getElementById("live-messages");
+    const waFallbackWrap = document.getElementById("wa-fallback-wrap");
+
+    const btnBioscoop = document.getElementById("btn-bioscoop");
+    const btnEtentje = document.getElementById("btn-etentje");
+    const chatForm = document.getElementById("chat-form");
+    const chatInput = document.getElementById("chat-input");
+
+    if (isOuder) {
+      headerTitle.textContent = "Ouder Meekijk-Scherm 👀";
+      ouderBar.classList.add("active");
+      chatInput.placeholder = "Typ live terug naar jullie zoon...";
+    }
+
+    // =========================================================
+    // 4. CONFETTI ANIMATIE (ZONDER EXTERNE SCRIPTS)
+    // =========================================================
+    const canvas = document.getElementById("confetti-canvas");
+    const ctx = canvas.getContext("2d");
+    let confettiPieces = [];
+    let confettiAnimating = false;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function launchConfetti() {
+      const colors = ["#25d366", "#ffd166", "#ff6b6b", "#4cc9f0", "#b5179e", "#ffffff"];
+      for (let i = 0; i < 140; i++) {
+        confettiPieces.push({
+          x: Math.random() * canvas.width,
+          y: -20 - Math.random() * 180,
+          w: 7 + Math.random() * 7,
+          h: 10 + Math.random() * 8,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vx: (Math.random() - 0.5) * 6,
+          vy: 3 + Math.random() * 5,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.22
+        });
+      }
+      if (!confettiAnimating) {
+        confettiAnimating = true;
+        requestAnimationFrame(drawConfetti);
+      }
+    }
+
+    function drawConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      confettiPieces = confettiPieces.filter((p) => p.y < canvas.height + 30);
+
+      for (const p of confettiPieces) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vRot;
+        p.vy += 0.05;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+
+      if (confettiPieces.length > 0) {
+        requestAnimationFrame(drawConfetti);
+      } else {
+        confettiAnimating = false;
+      }
+    }
+
+    // =========================================================
+    // 5. HULPFUNCTIES VOOR CHATBALLONNEN
+    // =========================================================
+    function formatTime(ms) {
+      const d = ms ? new Date(ms) : new Date();
+      return d.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function scrollToBottom() {
+      requestAnimationFrame(() => {
+        chatArea.scrollTop = chatArea.scrollHeight;
+      });
+    }
+
+    function createBubble({ sender, text, tijdstip }) {
+      // Bepaal of de ballon links (in) of rechts (out) hoort
+      const isOutgoing = isOuder ? (sender === "ouder") : (sender === "zoon");
+
+      const bubble = document.createElement("div");
+      bubble.className = `bubble ${isOutgoing ? "out" : "in"}`;
+
+      if (!isOutgoing) {
+        const nameEl = document.createElement("div");
+        nameEl.className = "sender-name";
+        nameEl.textContent = sender === "ouder" ? "Mama & Papa 🥳" : "Jarige Zoon 🎂";
+        bubble.appendChild(nameEl);
+      }
+
+      const textEl = document.createElement("div");
+      textEl.textContent = text;
+      bubble.appendChild(textEl);
+
+      const meta = document.createElement("div");
+      meta.className = "bubble-meta";
+
+      const timeEl = document.createElement("span");
+      timeEl.textContent = formatTime(tijdstip);
+      meta.appendChild(timeEl);
+
+      if (isOutgoing) {
+        const checks = document.createElement("span");
+        checks.className = "checks";
+        checks.textContent = "✓✓";
+        meta.appendChild(checks);
+      }
+
+      bubble.appendChild(meta);
+      return bubble;
+    }
+
+    function showError(msg) {
+      errorBanner.textContent = msg;
+      errorBanner.classList.add("active");
+    }
+
+    function clearError() {
+      errorBanner.classList.remove("active");
+    }
+
+    // =========================================================
+    // 6. AUTOMATISCHE E-MAIL MELDING (WEB3FORMS)
+    // =========================================================
+    async function sendAutoEmail(onderwerp, bericht) {
+      if (!WEB3FORMS_ACCESS_KEY) return;
+      try {
+        await fetch("https://api.web3forms.com/submit", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify({
+            access_key: WEB3FORMS_ACCESS_KEY,
+            subject: onderwerp,
+            from_name: "Verjaardags-WhatsApp",
+            message: bericht
+          })
+        });
+      } catch (err) {
+        console.warn("E-mailmelding kon niet worden verstuurd:", err);
+      }
+    }
+
+    // =========================================================
+    // 7. INTRO-ANIMATIE & LIVE FIREBASE SYNCHRONISATIE
+    // =========================================================
+    let introStarted = false;
+    let introFinished = false;
+    let introCancelled = false;
+    let knownMessageCount = 0;
+
+    function renderAllIntroImmediately() {
+      introCancelled = true;
+      typingIndicator.style.display = "none";
+      introMessagesEl.innerHTML = "";
+      for (const msg of INTRO_BERICHTEN) {
+        introMessagesEl.appendChild(createBubble({ sender: "ouder", text: msg, tijdstip: Date.now() }));
+      }
+      introFinished = true;
+      headerStatus.textContent = "online";
+    }
+
+    function delay(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    async function playIntroSequence() {
+      if (introStarted) return;
+      introStarted = true;
+      introCancelled = false;
+      introMessagesEl.innerHTML = "";
+
+      for (let i = 0; i < INTRO_BERICHTEN.length; i++) {
+        if (introCancelled) return;
+        headerStatus.textContent = "aan het typen...";
+        typingIndicator.style.display = "inline-flex";
+        scrollToBottom();
+
+        await delay(i === 0 ? 850 : 1200);
+        if (introCancelled) return;
+
+        typingIndicator.style.display = "none";
+        introMessagesEl.appendChild(
+          createBubble({ sender: "ouder", text: INTRO_BERICHTEN[i], tijdstip: Date.now() })
+        );
+        scrollToBottom();
+      }
+
+      headerStatus.textContent = "online";
+      introFinished = true;
+      choiceContainer.classList.add("visible");
+      scrollToBottom();
+    }
+
+    function showWhatsAppFallbackButton(gekozenOptie) {
+      if (!WHATSAPP_NUMMER || isOuder) {
+        waFallbackWrap.style.display = "none";
+        return;
+      }
+      waFallbackWrap.innerHTML = "";
+      const link = document.createElement("a");
+      link.className = "wa-direct-btn";
+      const tekst = `Hoi! Ik heb op de verjaardags-app gekozen voor: ${gekozenOptie} 🎉`;
+      link.href = `https://wa.me/${WHATSAPP_NUMMER.replace(/\D/g, "")}?text=${encodeURIComponent(tekst)}`;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = "📲 Bevestig ook via echte WhatsApp";
+      waFallbackWrap.appendChild(link);
+      waFallbackWrap.style.display = "block";
+    }
+
+    // Luister live naar Firebase
+    onValue(
+      rootRef,
+      (snapshot) => {
+        clearError();
+        headerStatus.textContent = "online";
+        const data = snapshot.val() || {};
+        const keuze = data.keuze || null;
+        const berichten = data.berichten || {};
+
+        // Ouder-statusbalk bijwerken
+        if (isOuder) {
+          if (keuze) {
+            ouderStatusText.textContent = `✅ Keuze: ${keuze.optie} (${keuze.datumTekst || ""})`;
+          } else {
+            ouderStatusText.textContent = "⏳ Wachtend op keuze van jullie zoon...";
+          }
+        }
+
+        // Intro & keuzeknoppen afhandelen
+        if (keuze) {
+          if (!introFinished) {
+            renderAllIntroImmediately();
+          }
+          choiceContainer.classList.remove("visible");
+          showWhatsAppFallbackButton(keuze.optie);
+        } else {
+          waFallbackWrap.style.display = "none";
+          if (isOuder) {
+            renderAllIntroImmediately();
+            choiceContainer.classList.remove("visible");
+          } else if (!introStarted) {
+            playIntroSequence();
+          } else if (introFinished) {
+            choiceContainer.classList.add("visible");
+          }
+        }
+
+        // Live berichten weergeven
+        const entries = Object.values(berichten);
+        liveMessagesEl.innerHTML = "";
+        for (const msg of entries) {
+          liveMessagesEl.appendChild(createBubble(msg));
+        }
+
+        if (entries.length > knownMessageCount) {
+          scrollToBottom();
+          if (isOuder && entries.length > 0 && entries[entries.length - 1].sender === "zoon") {
+            document.title = "🔔 Nieuw bericht! - Verjaardag";
+          }
+        }
+        knownMessageCount = entries.length;
+      },
+      (error) => {
+        headerStatus.textContent = "offline";
+        showError(
+          `Firebase fout (${error.code}): Controleer in de Firebase Console bij Realtime Database -> Regels of 'verjaardag_zoon' lees- en schrijfrechten heeft.`
+        );
+      }
+    );
+
+    // =========================================================
+    // 8. KEUZE MAKEN & CHATTEN
+    // =========================================================
+    async function selectChoice(optieLabel, replyText) {
+      btnBioscoop.disabled = true;
+      btnEtentje.disabled = true;
+
+      launchConfetti();
+      choiceContainer.classList.remove("visible");
+
+      const nu = Date.now();
+      try {
+        await set(keuzeRef, {
+          optie: optieLabel,
+          tijdstip: nu,
+          datumTekst: formatTime(nu)
+        });
+
+        await push(berichtenRef, {
+          sender: "zoon",
+          text: `Ik kies voor: ${optieLabel} 🎉`,
+          tijdstip: nu
+        });
+
+        // Automatische feestelijke e-mailmelding naar ouders (indien Web3Forms is ingevuld)
+        sendAutoEmail(
+          `🎉 Verjaardagskeuze: ${optieLabel}`,
+          `Hoera! Jullie zoon heeft zojuist zijn verjaardagscadeau gekozen:\n\nKeuze: ${optieLabel}\nTijdstip: ${new Date(nu).toLocaleString("nl-NL")}`
+        );
+
+        // Korte typ-pauze voordat het feestelijke antwoord verschijnt
+        headerStatus.textContent = "aan het typen...";
+        typingIndicator.style.display = "inline-flex";
+        scrollToBottom();
+
+        await delay(950);
+        typingIndicator.style.display = "none";
+        headerStatus.textContent = "online";
+
+        await push(berichtenRef, {
+          sender: "ouder",
+          text: replyText,
+          tijdstip: Date.now()
+        });
+      } catch (err) {
+        btnBioscoop.disabled = false;
+        btnEtentje.disabled = false;
+        choiceContainer.classList.add("visible");
+        showError("Opslaan in Firebase mislukt (" + err.code + "). Controleer je database-regels.");
+      }
+    }
+
+    btnBioscoop.addEventListener("click", () => {
+      selectChoice(
+        "Bioscoopbezoek 🎬🍿",
+        "Wauw, topkeuze!! 🎬🍿 Typ hieronder gerust welke film je wilt zien en wanneer je het liefst gaat — dan gaan wij het regelen!"
+      );
+    });
+
+    btnEtentje.addEventListener("click", () => {
+      selectChoice(
+        "Etentje met z'n vieren 🍽️🥳",
+        "Heerlijk idee!! 🍽️🥳 Typ hieronder gerust waar je zin in hebt (pizza, burgers, sushi...?) en welke dag jou uitkomt!"
+      );
+    });
+
+    // Eigen bericht versturen via de balk onderaan
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = chatInput.value.trim();
+      if (!text) return;
+
+      chatInput.value = "";
+      const sender = isOuder ? "ouder" : "zoon";
+      const nu = Date.now();
+
+      try {
+        await push(berichtenRef, {
+          sender,
+          text,
+          tijdstip: nu
+        });
+
+        if (!isOuder) {
+          sendAutoEmail(
+            "💬 Nieuw bericht in Verjaardags-WhatsApp",
+            `Jullie zoon stuurde een bericht:\n\n"${text}"`
+          );
+        }
+      } catch (err) {
+        showError("Bericht kon niet worden verstuurd (" + err.code + ").");
+      }
+    });
+
+    // Test resetten in oudermodus
+    resetBtn.addEventListener("click", async () => {
+      if (!confirm("Weet je zeker dat je de keuze en berichten wilt wissen om opnieuw te testen?")) return;
+      try {
+        await remove(rootRef);
+        introStarted = false;
+        introFinished = false;
+        knownMessageCount = 0;
+        btnBioscoop.disabled = false;
+        btnEtentje.disabled = false;
+        liveMessagesEl.innerHTML = "";
+        introMessagesEl.innerHTML = "";
+      } catch (err) {
+        showError("Resetten mislukt (" + err.code + ").");
+      }
+    });
+  </script>
+</body>
+</html>
