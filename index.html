@@ -310,9 +310,9 @@
     .choice-container {
       display: none;
       flex-direction: column;
-      gap: 9px;
+      gap: 8px;
       margin-top: 4px;
-      max-width: 88%;
+      max-width: 90%;
       align-self: flex-start;
       animation: popIn 0.35s ease-out;
     }
@@ -325,7 +325,7 @@
       background: #ffffff;
       border: 2px solid #25d366;
       border-radius: 12px;
-      padding: 12px 14px;
+      padding: 10px 13px;
       text-align: left;
       cursor: pointer;
       display: flex;
@@ -352,18 +352,18 @@
     }
 
     .choice-icon {
-      font-size: 28px;
+      font-size: 27px;
       flex-shrink: 0;
     }
 
     .choice-text-wrap strong {
       display: block;
-      font-size: 15px;
+      font-size: 14.5px;
       color: #075e54;
     }
 
     .choice-text-wrap span {
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--wa-muted);
     }
 
@@ -473,7 +473,7 @@
         <div class="dot"></div><div class="dot"></div><div class="dot"></div>
       </div>
 
-      <!-- De twee keuzeknoppen -->
+      <!-- De drie keuzeknoppen -->
       <div class="choice-container" id="choice-container">
         <button class="choice-btn" id="btn-bioscoop" type="button">
           <span class="choice-icon">🎬</span>
@@ -488,6 +488,14 @@
           <span class="choice-text-wrap">
             <strong>Etentje met z'n vieren</strong>
             <span>Gezellig samen uit eten bij een restaurant naar keuze!</span>
+          </span>
+        </button>
+
+        <button class="choice-btn" id="btn-boek" type="button">
+          <span class="choice-icon">📚</span>
+          <span class="choice-text-wrap">
+            <strong>Het aanschaffen van een goed boek</strong>
+            <span>Een prachtig nieuw boek uitzoeken om heerlijk in te duiken! ✨</span>
           </span>
         </button>
       </div>
@@ -505,7 +513,7 @@
         type="text"
         class="chat-input"
         id="chat-input"
-        placeholder="Typ een berichtje (bijv. welke film/eten)..."
+        placeholder="Typ een berichtje (bijv. welke film, eten of boek)..."
         autocomplete="off"
       />
       <button class="send-btn" type="submit" aria-label="Verstuur">➤</button>
@@ -523,18 +531,16 @@
 
     // OPTIONEEL: Gratis automatische e-mailmelding via https://web3forms.com
     // Vul hier je Access Key in (bijv. "a1b2c3d4-...") zodat je direct een mail krijgt als hij kiest.
-    // Laat leeg "" als je geen e-mailmelding wilt.
     const WEB3FORMS_ACCESS_KEY = "";
 
     // OPTIONEEL: Jouw 06-nummer (zonder +, begin met 316...) voor een extra WhatsApp-knop na zijn keuze.
-    // Bijvoorbeeld: "31612345678" — laat leeg "" als je alleen deze chat wilt gebruiken.
     const WHATSAPP_NUMMER = "";
 
     // Pas hier gerust de welkomsttekstjes aan:
     const INTRO_BERICHTEN = [
-      "Heeeeey Joshua! 🥳🎈",
-      "Vandaag is het zover! Om jouw verjaardag goed te vieren, trakteren wij jou op een gezellig uitje.",
-      "Jij mag kiezen wat we gaan doen! Tik hieronder op jouw favoriet 👇"
+      "Heeeeey bijna jarige! 🥳🎈",
+      "Volgende maand is het eindelijk weer zover! Om jouw verjaardag goed te vieren, hebben we een mooie verrassing voor je klaarstaan.",
+      "Jij mag zelf kiezen wat jou het allerleukst lijkt! Tik hieronder op jouw favoriet 👇"
     ];
 
     // =========================================================
@@ -561,7 +567,6 @@
     }
 
     const db = getDatabase(app);
-    // We gebruiken een eigen mapje 'verjaardag_zoon' zodat je Sinterklaas-data intact blijft
     const rootRef = ref(db, "verjaardag_zoon");
     const keuzeRef = ref(db, "verjaardag_zoon/keuze");
     const berichtenRef = ref(db, "verjaardag_zoon/berichten");
@@ -588,6 +593,7 @@
 
     const btnBioscoop = document.getElementById("btn-bioscoop");
     const btnEtentje = document.getElementById("btn-etentje");
+    const btnBoek = document.getElementById("btn-boek");
     const chatForm = document.getElementById("chat-form");
     const chatInput = document.getElementById("chat-input");
 
@@ -598,7 +604,7 @@
     }
 
     // =========================================================
-    // 4. CONFETTI ANIMATIE (ZONDER EXTERNE SCRIPTS)
+    // 4. CONFETTI ANIMATIE
     // =========================================================
     const canvas = document.getElementById("confetti-canvas");
     const ctx = canvas.getContext("2d");
@@ -673,7 +679,6 @@
     }
 
     function createBubble({ sender, text, tijdstip }) {
-      // Bepaal of de ballon links (in) of rechts (out) hoort
       const isOutgoing = isOuder ? (sender === "ouder") : (sender === "zoon");
 
       const bubble = document.createElement("div");
@@ -819,7 +824,6 @@
         const keuze = data.keuze || null;
         const berichten = data.berichten || {};
 
-        // Ouder-statusbalk bijwerken
         if (isOuder) {
           if (keuze) {
             ouderStatusText.textContent = `✅ Keuze: ${keuze.optie} (${keuze.datumTekst || ""})`;
@@ -828,7 +832,6 @@
           }
         }
 
-        // Intro & keuzeknoppen afhandelen
         if (keuze) {
           if (!introFinished) {
             renderAllIntroImmediately();
@@ -847,7 +850,6 @@
           }
         }
 
-        // Live berichten weergeven
         const entries = Object.values(berichten);
         liveMessagesEl.innerHTML = "";
         for (const msg of entries) {
@@ -873,9 +875,14 @@
     // =========================================================
     // 8. KEUZE MAKEN & CHATTEN
     // =========================================================
+    function setChoicesDisabled(disabled) {
+      btnBioscoop.disabled = disabled;
+      btnEtentje.disabled = disabled;
+      btnBoek.disabled = disabled;
+    }
+
     async function selectChoice(optieLabel, replyText) {
-      btnBioscoop.disabled = true;
-      btnEtentje.disabled = true;
+      setChoicesDisabled(true);
 
       launchConfetti();
       choiceContainer.classList.remove("visible");
@@ -894,13 +901,11 @@
           tijdstip: nu
         });
 
-        // Automatische feestelijke e-mailmelding naar ouders (indien Web3Forms is ingevuld)
         sendAutoEmail(
           `🎉 Verjaardagskeuze: ${optieLabel}`,
           `Hoera! Jullie zoon heeft zojuist zijn verjaardagscadeau gekozen:\n\nKeuze: ${optieLabel}\nTijdstip: ${new Date(nu).toLocaleString("nl-NL")}`
         );
 
-        // Korte typ-pauze voordat het feestelijke antwoord verschijnt
         headerStatus.textContent = "aan het typen...";
         typingIndicator.style.display = "inline-flex";
         scrollToBottom();
@@ -915,8 +920,7 @@
           tijdstip: Date.now()
         });
       } catch (err) {
-        btnBioscoop.disabled = false;
-        btnEtentje.disabled = false;
+        setChoicesDisabled(false);
         choiceContainer.classList.add("visible");
         showError("Opslaan in Firebase mislukt (" + err.code + "). Controleer je database-regels.");
       }
@@ -933,6 +937,13 @@
       selectChoice(
         "Etentje met z'n vieren 🍽️🥳",
         "Heerlijk idee!! 🍽️🥳 Typ hieronder gerust waar je zin in hebt (pizza, burgers, sushi...?) en welke dag jou uitkomt!"
+      );
+    });
+
+    btnBoek.addEventListener("click", () => {
+      selectChoice(
+        "Het aanschaffen van een goed boek 📚✨",
+        "Wat een prachtig cadeau!! 📚✨ Typ hieronder gerust welk boek je op het oog hebt (of wat voor genre je leuk vindt), dan gaan we dat voor je regelen!"
       );
     });
 
@@ -972,8 +983,7 @@
         introStarted = false;
         introFinished = false;
         knownMessageCount = 0;
-        btnBioscoop.disabled = false;
-        btnEtentje.disabled = false;
+        setChoicesDisabled(false);
         liveMessagesEl.innerHTML = "";
         introMessagesEl.innerHTML = "";
       } catch (err) {
